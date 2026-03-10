@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝[PROMPT BUILDER PRO]👷 듀얼 모드</title>
+    <style>
+        :root { --bg-color: #1a1a1a; --text-color: #e0e0e0; --container-bg: #2d2d2d; --accent-color: #3b82f6; --video-color: #10b981; --global-color: #f59e0b; --history-color: #8b5cf6; --system-color: #ef4444; --border-color: #444; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { max-width: 850px; width: 100%; background-color: var(--container-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        
+        /* 헤더 및 모드 토글 */
+        .header-section { display: flex; flex-direction: column; align-items: center; margin-bottom: 25px; }
+        h1 { text-align: center; color: white; margin: 0 0 15px 0; font-weight: 800; letter-spacing: 1px; }
+        .mode-toggle { display: flex; background: #111; border-radius: 30px; padding: 4px; border: 1px solid var(--border-color); }
+        .mode-btn { background: transparent; color: #888; border: none; padding: 8px 25px; border-radius: 25px; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.3s; }
+        .mode-btn.active.img-mode { background: var(--accent-color); color: white; }
+        .mode-btn.active.vid-mode { background: var(--video-color); color: white; }
+
+        h3 { border-bottom: 2px solid var(--border-color); padding-bottom: 8px; margin-top: 25px; font-size: 16px; color: #ccc; transition: 0.3s; }
+
+        /* 기본 입력창 */
+        .input-group { display: flex; gap: 10px; margin-bottom: 10px; }
+        .text-input { width: 100%; padding: 12px 15px; background-color: #111; border: 1px solid var(--border-color); border-radius: 8px; color: white; font-size: 14px; box-sizing: border-box; transition: 0.3s; }
+        .text-input:focus { outline: none; }
+        .text-input.img-focus:focus { border-color: var(--accent-color); }
+        .text-input.vid-focus:focus { border-color: var(--video-color); }
+        
+        .translate-btn { background-color: var(--accent-color); color: white; border: none; padding: 0 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; transition: 0.2s; white-space: nowrap; }
+        .translate-btn.vid-mode { background-color: var(--video-color); }
+        .translate-btn:hover { filter: brightness(1.2); }
+
+        /* 태그 버튼 */
+        .button-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .tag-btn { background-color: #444; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: help; transition: all 0.2s; font-size: 13px; }
+        .tag-btn:hover { background-color: #555; filter: brightness(1.2); }
+        .style-btn { cursor: pointer; }
+        .style-btn.active.img-mode { background-color: var(--accent-color); font-weight: bold; }
+        .style-btn.active.vid-mode { background-color: var(--video-color); font-weight: bold; color: black; }
+        .modifier-btn.active { background-color: #10b981; font-weight: bold; color: black;}
+        .global-btn.active { background-color: var(--global-color); font-weight: bold; color: #000; }
+        
+        #conditionalSection { display: none; background-color: #222; padding: 1px 20px 20px 20px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #10b981; }
+        .global-section { background-color: #2a2a2a; padding: 1px 20px 20px 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid var(--global-color); }
+        .system-section { background-color: #2a2a2a; padding: 1px 20px 25px 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid var(--system-color); }
+        
+        /* 시스템 제어 패널 */
+        .system-row { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
+        .system-label { font-size: 13px; color: #ddd; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+        .system-desc { font-size: 11px; color: #888; font-weight: normal; }
+        
+        /* 슬라이더 디자인 */
+        .slider-container { display: flex; align-items: center; gap: 15px; background: #111; padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border-color); }
+        input[type=range] { flex-grow: 1; -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: var(--system-color); cursor: pointer; margin-top: -6px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #444; border-radius: 2px; }
+        .slider-val { font-family: monospace; font-size: 14px; color: var(--system-color); font-weight: bold; width: 40px; text-align: right; }
+
+        /* 시각적 비율 선택기 (렌더링 충돌 수정 완료) */
+        .ratio-container { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 15px; align-items: flex-end; background: #111; padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .ratio-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+        /* ratio-box에서 width 제거, 자바스크립트의 height와 css의 aspect-ratio가 알아서 넓이를 계산함 */
+        .ratio-box { border: 2px solid #555; border-radius: 4px; transition: 0.2s; background-color: #222; display: flex; justify-content: center; align-items: center; }
+        .ratio-wrapper:hover .ratio-box { border-color: #888; }
+        .ratio-wrapper.active .ratio-box { border-color: var(--system-color); background-color: rgba(239, 68, 68, 0.2); }
+        .ratio-label { font-size: 11px; color: #aaa; transition: 0.2s; text-align: center; line-height: 1.2; }
+        .ratio-wrapper.active .ratio-label { color: var(--system-color); font-weight: bold; }
+        
+        /* 체크박스 (Raw 모드) */
+        .checkbox-container { display: flex; align-items: center; gap: 8px; cursor: pointer; background: #111; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border-color); width: fit-content; }
+        .checkbox-container input { cursor: pointer; width: 16px; height: 16px; accent-color: var(--system-color); }
+        .checkbox-container span { font-size: 13px; font-weight: bold; color: #ddd; }
+
+        /* 결과창 및 히스토리 */
+        .result-box { background-color: #111; padding: 25px; border-radius: 8px; border: 1px solid var(--accent-color); margin-top: 30px; position: relative; transition: border-color 0.3s; }
+        .result-box.vid-mode { border-color: var(--video-color); }
+        #finalPrompt { margin: 0; font-family: 'Courier New', monospace; font-size: 15px; line-height: 1.6; word-wrap: break-word; color: #a78bfa; padding-right: 120px; }
+        .action-btns { position: absolute; top: 15px; right: 15px; display: flex; gap: 8px; }
+        .action-btn { background-color: var(--accent-color); color: white; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s; }
+        .action-btn.vid-mode { background-color: var(--video-color); color: black;}
+        .save-btn { background-color: var(--history-color); color: white !important;}
+
+        .history-section { margin-top: 30px; padding: 20px; background-color: #1e1e1e; border-radius: 8px; border: 1px solid var(--history-color); }
+        .history-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--history-color); padding-bottom: 10px; margin-bottom: 15px; }
+        .history-header h3 { border: none; margin: 0; padding: 0; }
+        .clear-all-btn { background-color: transparent; color: #ef4444; border: 1px solid #ef4444; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .clear-all-btn:hover { background-color: #ef4444; color: white; }
+        .history-item { background-color: #111; padding: 12px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; font-family: 'Courier New', monospace; font-size: 13px; color: #ddd; border-left: 3px solid var(--history-color);}
+        .history-text { width: 80%; word-break: break-all; }
+        .history-controls { display: flex; gap: 5px; }
+        .history-btn { background-color: #444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+        .history-btn:hover { background-color: #666; }
+        .delete-btn { background-color: #ef4444; }
+        .empty-history { text-align: center; color: #666; font-size: 14px; margin: 10px 0; }
+        
+        /* 모드 전환 시 요소 숨김 처리 */
+        .hidden-by-mode { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <h1>📝[PROMPT BUILDER PRO]👷‍</h1>
+        <div class="mode-toggle">
+            <button class="mode-btn active img-mode" id="toggleImage" onclick="switchMode('image')">🖼️ 이미지 렌더링</button>
+            <button class="mode-btn" id="toggleVideo" onclick="switchMode('video')">🎥 비디오 제어</button>
+        </div>
+    </div>
+
+    <h3>1. 기본 묘사 (Base Object)</h3>
+    <p style="font-size: 12px; color: #888; margin-top: -5px;" id="baseDesc">
+        한글 입력 후 [영문 번역] 버튼 또는 Enter. <strong style="color: #3b82f6;">(💡 특정 글자를 넣으려면 "PROTOTYPE"처럼 큰따옴표 사용)</strong>
+    </p>
+    <div class="input-group">
+        <input type="text" id="basePrompt" class="text-input img-focus" placeholder="핵심 묘사를 입력하세요... (예: 사이버펑크 도시에 걸린 &quot;SUPREME&quot; 간판)">
+        <button id="translateBtn" class="translate-btn" onclick="translateBaseText()">영문 번역</button>
+    </div>
+
+    <h3>2. 작업 파이프라인 (Master Style)</h3>
+    <div class="button-group" id="styleGroup"></div>
+
+    <div id="conditionalSection">
+        <h3 style="color: #10b981; border-color: #10b981;">3. 화풍 고유 효과 (Style-Specific)</h3>
+        <div class="button-group" id="modifierGroup"></div>
+    </div>
+
+    <div class="global-section">
+        <h3 style="color: var(--global-color); border-color: var(--global-color);">4. 공통 연출 및 렌즈 (Global Modifiers)</h3>
+        <p style="font-size: 12px; color: #888; margin-top: -5px;" id="cat1Title">카메라 앵글 및 구도</p>
+        <div class="button-group" id="cameraGroup"></div>
+        <p style="font-size: 12px; color: #888; margin-top: 5px;" id="cat2Title">조명 및 톤</p>
+        <div class="button-group" id="lightingGroup"></div>
+        <p style="font-size: 12px; color: #888; margin-top: 5px;" id="cat3Title">렌즈 및 퀄리티</p>
+        <div class="button-group" id="qualityGroup"></div>
+    </div>
+
+    <div class="system-section">
+        <h3 style="color: var(--system-color); border-color: var(--system-color);">5. AI 시스템 제어 (System Parameters)</h3>
+        
+        <div class="system-row">
+            <div>
+                <div class="system-label">결과물 비율 (Aspect Ratio) <span class="system-desc">원하는 화면비 사각형을 클릭하세요.</span></div>
+                <div class="ratio-container" id="ratioContainer"></div>
+            </div>
+
+            <div id="mjParamsContainer" class="system-row" style="margin-top:0;">
+                <div>
+                    <div class="system-label">AI 예술적 개입도 (Stylize) <span class="system-desc">낮을수록 입력 텍스트에 집착(건조함), 높을수록 AI가 디테일을 화려하게 꾸며냄</span></div>
+                    <div class="slider-container">
+                        <span style="font-size:12px; color:#888;">0%</span>
+                        <input type="range" id="stylizeSlider" min="0" max="100" value="10" step="1" oninput="updateSliderUI()">
+                        <span style="font-size:12px; color:#888;">100%</span>
+                        <div class="slider-val" id="stylizeVal">10%</div>
+                    </div>
+                </div>
+
+                <label class="checkbox-container" title="체크 시 AI 특유의 과장된 뷰티/미학 필터를 끄고, 사실적이고 건조한 렌더링을 강제합니다.">
+                    <input type="checkbox" id="rawModeToggle" onchange="updateFinalPrompt()">
+                    <span>사실주의 Raw 모드 켜기 (--style raw)</span>
+                </label>
+
+                <div>
+                    <div class="system-label">스타일 레퍼런스 (Style Reference URL) <span class="system-desc">특정 이미지의 화풍을 복제하고 싶을 때 이미지 주소(URL)를 입력</span></div>
+                    <input type="text" id="srefPrompt" class="text-input" placeholder="https://... 형태의 이미지 주소 붙여넣기">
+                </div>
+            </div>
+
+            <div>
+                <div class="system-label">제외 요소 (Negative Prompt) <span class="system-desc" id="negDesc">결과물에서 빼고 싶은 요소를 영어로 입력... (예: text, watermark, ugly)</span></div>
+                <input type="text" id="negativePrompt" class="text-input" placeholder="쉼표로 구분하여 영어로 입력...">
+            </div>
+        </div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <div class="action-btns">
+            <button class="action-btn save-btn" onclick="saveToHistory()">저장</button>
+            <button class="action-btn" id="copyBtn" onclick="copyPrompt('finalPrompt')">복사</button>
+        </div>
+        <p id="finalPrompt">프롬프트 대기 중...</p>
+    </div>
+
+    <div class="history-section">
+        <div class="history-header">
+            <h3 style="color: var(--history-color);">프롬프트 보관함 (History)</h3>
+            <button class="clear-all-btn" onclick="clearAllHistory()">전체 삭제</button>
+        </div>
+        <div id="historyContainer"></div>
+    </div>
+</div>
+
+<script>
+    // 듀얼 모드 데이터베이스
+    const db = {
+        image: {
+            styles: [
+                { id: 'product_render', name: '제품 렌더링', desc: '하드웨어 외형과 질감 시각화', mapping: 'product design render' },
+                { id: 'interior_styling', name: '인테리어 스타일링', desc: '거주 공간의 아늑함과 가구 연출', mapping: 'interior design photography' },
+                { id: 'space_design', name: '공간 디자인', desc: '상업, 전시 공간의 기획과 동선', mapping: 'spatial design rendering' },
+                { id: 'architecture_vis', name: '건축 시각화', desc: '건물 외관 및 환경과의 조화', mapping: 'architectural photography' },
+                { id: 'animation', name: '애니메이션', desc: '특정 스튜디오의 2D/3D 작화', mapping: 'animation key visual' },
+                { id: 'cinematic_film', name: '영화 (Cinematic)', desc: '필름 질감과 극적인 서사 연출', mapping: 'cinematic film shot' },
+                { id: 'commercial_ad', name: '광고 (Commercial)', desc: '쨍한 색채와 상업 사진 퀄리티', mapping: 'commercial advertising photography' },
+                { id: 'short_form', name: '숏폼 영상 스타일', desc: '역동적인 모션과 날것의 느낌', mapping: 'viral short-form video style' },
+                { id: 'illustration', name: '일러스트레이션', desc: '수작업이나 디지털 그래픽 화풍', mapping: 'illustration graphic art' },
+                { id: 'graphic_design', name: '그래픽 디자인', desc: '레이아웃과 타이포그래피 규칙', mapping: 'graphic design layout' }
+            ],
+            modifiers: {
+                'product_render': [
+                    { text: '산업 디자인(industrial design)', desc: '제품의 형태와 기능을 명확히 보여주는 뷰' },
+                    { text: '키샷 렌더링(Keyshot render)', desc: '정교한 빛 반사와 고품질 재질감 표현' },
+                    { text: '솔리드웍스 뷰(SolidWorks style)', desc: 'CAD 툴 특유의 정확하고 기하학적인 뷰' },
+                    { text: '분해도(exploded view)', desc: '내부 부품들이 허공에 분리되어 나열된 뷰' },
+                    { text: '무광 마감(matte finish texture)', desc: '빛 반사가 적은 고급스러운 표면 질감' },
+                    { text: '고광택 크롬(high gloss chrome)', desc: '거울처럼 주변이 반사되는 금속 재질' },
+                    { text: '반투명 플라스틱(translucent plastic)', desc: '빛이 은은하게 투과되는 재질' },
+                    { text: '턴테이블 뷰(turntable view)', desc: '제품을 360도로 돌려보는 전시 구도' },
+                    { text: '클린 화이트 배경(isolated on white background)', desc: '배경 없이 피사체만 누끼로 강조' },
+                    { text: '하이엔드 프로토타입(high-end product prototype)', desc: '출시 직전의 완성도 높은 시제품' }
+                ],
+                'interior_styling': [
+                    { text: '에어비앤비 콘셉트(Airbnb interior styling)', desc: '감성적이고 숙박에 적합한 공간 톤' },
+                    { text: '모던 미니멀리즘(modern minimalism interior)', desc: '장식을 배제하고 여백을 살린 깔끔한 톤' },
+                    { text: '미드센추리 모던(mid-century modern furniture)', desc: '20세기 중반의 빈티지 가구 연출' },
+                    { text: '따뜻한 목재 텍스처(warm wood panels)', desc: '공간 전체에 따뜻한 나무 질감 부여' },
+                    { text: '노출 콘크리트(exposed concrete wall)', desc: '거칠고 현대적인 인더스트리얼 마감재' },
+                    { text: '플랜테리어(botanical planterior)', desc: '실내 식물과 화분들이 어우러진 연출' },
+                    { text: '코지한 패브릭(cozy fabric texture)', desc: '소파나 침구류의 포근한 질감 강조' },
+                    { text: '소프트 간접 조명(soft ambient lighting)', desc: '공간을 은은하게 채우는 무드등 연출' },
+                    { text: '매거진 화보(magazine interior photography)', desc: '인테리어 잡지에 실릴 법한 뷰' },
+                    { text: '생활감 있는 무드(lived-in cozy atmosphere)', desc: '사람이 살고 있는 듯한 자연스러운 흔적' }
+                ],
+                'space_design': [
+                    { text: '상업 전시 공간(commercial exhibition space)', desc: '박람회 부스나 전시장의 넓은 공간감' },
+                    { text: '팝업 스토어 기획(pop-up store design)', desc: '트렌디하고 콘셉트가 뚜렷한 임시 매장' },
+                    { text: '리테일 숍 인테리어(retail shop interior)', desc: '매장과 진열대가 돋보이는 뷰' },
+                    { text: '몰입형 미디어 아트(immersive media art space)', desc: '프로젝션 맵핑이나 빛으로 채워진 공간' },
+                    { text: '대형 설치 조형물(large installation art)', desc: '공간 중앙에 배치된 압도적인 구조물' },
+                    { text: '쇼윈도 디스플레이(show window display)', desc: '외부에서 매장 안을 바라보는 디스플레이' },
+                    { text: '퓨처리스틱 라운지(futuristic lounge)', desc: '곡선형 미래 공간 뷰' },
+                    { text: '무대 세트 디자인(stage set design)', desc: '공연이나 발표를 위한 단상과 백드롭' },
+                    { text: '탁 트인 동선(spacious spatial flow)', desc: '사람의 이동 경로가 시원하게 확보된 느낌' },
+                    { text: '공간 투시도(spatial perspective rendering)', desc: '공간의 깊이감을 강조하는 시각화 기법' }
+                ],
+                'architecture_vis': [
+                    { text: '건축 투시도(architectural visualization)', desc: '전문 건축 사무소 수준의 투시도' },
+                    { text: '언리얼 엔진 5(unreal engine 5 render)', desc: '실시간 광원 추적이 적용된 하이엔드 렌더링' },
+                    { text: '파사드 디자인(building facade design)', desc: '건물의 정면 외장 디자인' },
+                    { text: '주변 환경과의 조화(landscape integration)', desc: '건축물과 주변 자연/대지의 결합' },
+                    { text: '글래스 커튼월(glass curtain wall)', desc: '전면이 유리로 덮인 반사 외벽' },
+                    { text: '브루탈리즘 건축(brutalist architecture)', desc: '육중하고 거친 콘크리트 덩어리 형태' },
+                    { text: '생태/친환경 건축(eco-friendly green architecture)', desc: '식물과 건물이 유기적으로 결합된 형태' },
+                    { text: '도시 스카이라인 배경(urban skyline background)', desc: '건물 뒤로 펼쳐진 도심 배경' },
+                    { text: '루미온 스타일(Lumion render style)', desc: '자연광과 조경이 예쁘게 표현되는 렌더러' },
+                    { text: '단면 투시도(section perspective cutaway)', desc: '건물을 반으로 잘라 내부를 보여주는 뷰' }
+                ],
+                'animation': [
+                    { text: '스튜디오 지브리(Studio Ghibli style)', desc: '따뜻한 색감과 수채화 배경 감성' },
+                    { text: '신카이 마코토(Makoto Shinkai aesthetic)', desc: '빛과 하늘, 배경 디테일이 섬세한 뷰' },
+                    { text: '90년대 셀 애니(90s retro cel animation)', desc: '빛바랜 색채와 뚜렷한 음영의 고전 작화' },
+                    { text: '디즈니 픽사 3D(Disney Pixar 3D style)', desc: '부드럽고 둥근 형태의 3D 애니메이션' },
+                    { text: '사이버펑크 애니(cyberpunk anime style)', desc: '어둡고 복잡한 작화 스타일' },
+                    { text: '플랫 셰이딩(flat shading)', desc: '명암비가 단순하고 색상이 평면적인 느낌' },
+                    { text: '메카닉 작화(detailed mecha animation)', desc: '로봇/기계 장치의 세밀한 묘사' },
+                    { text: '빛바랜 빈티지 톤(faded vintage color palette)', desc: '오래된 브라운관 특유의 색감' },
+                    { text: '수채화풍 배경(watercolor anime background)', desc: '배경이 수채화처럼 부드럽게 번짐' },
+                    { text: '애니 키 비주얼(anime key visual)', desc: '포스터로 쓰이는 완성도 높은 메인 컷' }
+                ],
+                'cinematic_film': [
+                    { text: '35mm 필름 렌즈(shot on 35mm lens)', desc: '전통 영화 필름 특유의 공간감' },
+                    { text: '아나모픽 렌즈 플레어(anamorphic lens flare)', desc: '가로로 길게 찢어지는 푸른빛 렌즈 플레어' },
+                    { text: '시네마틱 컬러 그레이딩(cinematic color grading)', desc: '영화처럼 전문가가 조율한 색감' },
+                    { text: '할리우드 블록버스터 룩(Hollywood blockbuster look)', desc: '대비와 채도가 강렬한 스케일' },
+                    { text: '필름 누아르(film noir tone)', desc: '극단적인 명암 대비를 강조한 범죄 스릴러 톤' },
+                    { text: '티앤오렌지 톤(teal and orange color palette)', desc: '영화 표준의 파랑/주황 대비 컬러' },
+                    { text: '아이맥스 화면비 캡처(IMAX screen capture)', desc: '시야를 채우는 압도적인 스케일감' },
+                    { text: '스탠리 큐브릭 구도(Stanley Kubrick symmetry)', desc: '강박적인 1점 투시 대칭 구도' },
+                    { text: '핸드헬드 셰이키 카메라(shaky handheld camera)', desc: '직접 들고 찍은 듯 거친 화면' },
+                    { text: '매트 페인팅(cinematic matte painting)', desc: 'SF나 판타지의 웅장한 가상 배경 미술' }
+                ],
+                'commercial_ad': [
+                    { text: '하이엔드 커머셜(high-end commercial photography)', desc: '최고급 상업 광고 화보' },
+                    { text: '뷰티 에디토리얼(beauty editorial shot)', desc: '화사하게 피부결이 강조되는 잡지 화보' },
+                    { text: '비비드 컬러(vivid and punchy colors)', desc: '채도가 높고 시선을 끄는 쨍한 색감' },
+                    { text: '럭셔리 캠페인(luxury brand campaign)', desc: '고급스럽고 우아한 브랜드 룩' },
+                    { text: '화이트 호리존 스튜디오(white cyclorama studio)', desc: '이음새 없는 하얀 스튜디오 배경' },
+                    { text: '라이프스타일 광고(lifestyle advertisement)', desc: '자연스러운 일상 속 피사체 뷰' },
+                    { text: '고속 촬영 스플래시(high-speed splash photography)', desc: '물이나 입자가 튀는 찰나' },
+                    { text: '팝 네온 포인트(pop neon color accents)', desc: '단조로운 배경 속 통통 튀는 네온 포인트' },
+                    { text: '상업용 제품 세팅(commercial product staging)', desc: '배경 소품과 정교하게 어우러진 연출' },
+                    { text: '타이포그래피 여백(negative space for text)', desc: '광고 카피를 넣을 수 있도록 한쪽을 비움' }
+                ],
+                'short_form': [
+                    { text: '틱톡/릴스 감성(TikTok viral aesthetic)', desc: '스마트폰으로 촬영한 캐주얼한 룩' },
+                    { text: '고프로 액션캠(GoPro action cam POV)', desc: '광각 왜곡을 통한 1인칭 역동성' },
+                    { text: '파운드 푸티지(found footage style)', desc: '버려진 캠코더 영상 같은 느낌' },
+                    { text: 'CCTV 보안 카메라(CCTV security camera angle)', desc: '화질이 낮고 녹색 톤이 도는 구석 앵글' },
+                    { text: 'VHS 테이프 글리치(VHS tape glitch effect)', desc: '화면이 깨지고 지지직거리는 현상' },
+                    { text: '다이내믹 모션 블러(dynamic motion blur)', desc: '피사체나 카메라가 빨라 잔상이 남음' },
+                    { text: '스마트폰 렌즈 룩(shot on iPhone)', desc: '아이폰 카메라 특유의 화질 톤' },
+                    { text: '직광 플래시 스냅(snapshot with harsh flash)', desc: '플래시를 터뜨린 쨍하고 거친 사진' },
+                    { text: '1인칭 시점(first-person point of view)', desc: '보는 사람의 시야와 완벽하게 일치' },
+                    { text: '타임랩스 궤적(timelapse light trails)', desc: '시간이 흘러 빛이 선으로 남는 효과' }
+                ],
+                'illustration': [
+                    { text: '미국 코믹스(American comic book art)', desc: '마블/DC 스타일의 펜 선과 채색' },
+                    { text: '하프톤 패턴(halftone pattern effect)', desc: '옛날 인쇄물처럼 미세한 점들로 명암 표현' },
+                    { text: '거친 잉크 선(heavy rough ink outlines)', desc: '외곽선이 두껍고 펜 터치가 강렬함' },
+                    { text: '벡터 아트(vector illustration)', desc: '깔끔하고 플랫한 컴퓨터 그래픽 형태' },
+                    { text: '다크 판타지(dark fantasy concept art)', desc: '무겁고 기괴한 작화' },
+                    { text: '유화 임파스토(oil painting impasto technique)', desc: '물감을 두껍게 칠해 붓 자국이 남는 유화' },
+                    { text: '전통 수묵화(traditional ink wash painting)', desc: '먹의 농담과 번짐이 메인인 화풍' },
+                    { text: '미니멀 라인 아트(minimalist line art drawing)', desc: '색채 없이 단순한 선으로만 그려짐' },
+                    { text: '팝아트 그래픽(pop art aesthetic)', desc: '강렬하고 대비되는 실크스크린 톤' },
+                    { text: '동화책 일러스트(children\'s book illustration)', desc: '부드러운 질감의 동화적인 묘사' }
+                ],
+                'graphic_design': [
+                    { text: '타이포그래피 포스터(typography poster design)', desc: '글자의 배치가 메인 디자인 요소' },
+                    { text: '바우하우스 스타일(Bauhaus design movement)', desc: '도형과 원색의 조화' },
+                    { text: '스위스 타이포그래피(Swiss international style)', desc: '그리드 룰과 산세리프 폰트 활용' },
+                    { text: '미니멀 레이아웃(minimalist grid layout)', desc: '여백을 극대화한 시각적 최소화' },
+                    { text: '듀오톤 컬러(duotone color scheme)', desc: '두 가지 보색 컬러만 사용하여 표현' },
+                    { text: 'Y2K 사이버델릭(cyberdelic Y2K graphics)', desc: '2000년대 초반의 3D 타이포 감성' },
+                    { text: '브루탈리즘 웹 룩(brutalist web design aesthetic)', desc: '날것 그대로의 UI/UX 레이아웃' },
+                    { text: '기하학적 패턴(geometric abstract patterns)', desc: '선, 도형이 교차하는 추상 그래픽' },
+                    { text: '페이퍼 컷아웃(layered paper cutout art)', desc: '종이를 오려 겹친 입체적인 그래픽' },
+                    { text: '인포그래픽 요소(infographic elements)', desc: '정보 전달을 위한 벡터 아이콘/차트' }
+                ]
+            },
+            globals: {
+                cat1: [
+                    { text: '정면 뷰(front-facing)', desc: '피사체를 정면에서 직관적으로 바라봅니다.' },
+                    { text: '중앙 구도(central composition)', desc: '피사체를 화면 정중앙에 배치하여 안정감을 줍니다.' },
+                    { text: '광각 렌즈(wide angle lens)', desc: '배경을 넓게 담아냅니다.' },
+                    { text: '클로즈업(close-up shot)', desc: '피사체의 특정 부분을 확대합니다.' },
+                    { text: '매크로/접사(macro photography)', desc: '피사체의 질감이 보일 정도로 초근접 촬영합니다.' },
+                    { text: '항공샷/탑뷰(bird\'s-eye view)', desc: '바로 위에서 수직으로 내려다보는 구도입니다.' },
+                    { text: '로우 앵글(low angle shot)', desc: '아래에서 위로 올려다보며 웅장함을 줍니다.' },
+                    { text: '더치 앵글(Dutch angle)', desc: '카메라를 기울여 불안정하거나 역동적인 느낌을 줍니다.' },
+                    { text: '아이소메트릭(isometric view)', desc: '원근감이 없는 사선 뷰입니다.' }
+                ],
+                cat2: [
+                    { text: '자연광(natural daylight)', desc: '창문을 통해 들어오는 부드러운 일상적인 빛입니다.' },
+                    { text: '골든 아워/일몰(golden hour sunset)', desc: '해 질 녘의 따뜻하고 극적인 태양광입니다.' },
+                    { text: '빛내림/볼류메트릭(volumetric lighting)', desc: '안개나 먼지 사이로 빛줄기가 선명하게 뻗어나옵니다.' },
+                    { text: '시네마틱 조명(cinematic lighting)', desc: '대비가 강한 영화 촬영장 세팅입니다.' },
+                    { text: '네온 조명(neon cyberpunk lighting)', desc: '사이버펑크 스타일의 강렬한 네온사인 불빛입니다.' },
+                    { text: '어둡고 무거운(moody dark lighting)', desc: '그림자가 짙고 스릴러나 느와르적인 톤을 냅니다.' },
+                    { text: '스튜디오 소프트박스(studio softbox lighting)', desc: '그림자가 부드럽게 지는 실내 스튜디오 조명입니다.' }
+                ],
+                cat3: [
+                    { text: '선명한 초점(sharp focus)', desc: '피사체의 경계선과 텍스처를 흐림 없이 렌더링합니다.' },
+                    { text: '초점 심도 렌더링(shallow depth of field)', desc: '배경을 흐리게 처리하여 피사체에 집중시킵니다.' },
+                    { text: '하이 콘트라스트(high contrast)', desc: '밝고 어두운 명암의 차이를 극대화합니다.' },
+                    { text: '옥테인 렌더(Octane render)', desc: '물리 기반의 매우 사실적이고 정교한 3D 렌더링 엔진입니다.' },
+                    { text: '레이 트레이싱(ray tracing)', desc: '빛의 반사와 굴절을 극도로 현실적으로 시뮬레이션합니다.' },
+                    { text: '필름 그레인(film grain)', desc: '아날로그 필름 특유의 미세한 노이즈 입자를 추가합니다.' },
+                    { text: '8K 해상도(8k resolution)', desc: '가장 높은 수준의 디테일과 화질을 강제합니다.' },
+                    { text: '걸작/마스터피스(masterpiece)', desc: '최고 수준의 완성도를 지시하는 고가중치 태그입니다.' }
+                ]
+            },
+            ratio: [
+                { text: '1:1 정방형', val: '1:1', css: '1/1', desc: '인스타그램 피드용 기본 정사각형 비율' },
+                { text: '16:9 와이드', val: '16:9', css: '16/9', desc: 'PC 모니터 및 유튜브 썸네일' },
+                { text: '9:16 숏폼', val: '9:16', css: '9/16', desc: '릴스, 쇼츠 등 모바일 세로형' },
+                { text: '4:3 클래식', val: '4:3', css: '4/3', desc: '전통적인 가로 사진 비율' },
+                { text: '3:4 인물', val: '3:4', css: '3/4', desc: '클래식 세로 사진 (4:3의 반전)' },
+                { text: '3:2 필름', val: '3:2', css: '3/2', desc: '35mm 필름 카메라 스탠다드 가로형' },
+                { text: '2:3 세로필름', val: '2:3', css: '2/3', desc: '35mm 필름 카메라 세로형' },
+                { text: '5:4 인스타', val: '5:4', css: '5/4', desc: '인스타그램 세로 한계 비율' },
+                { text: '4:5 인스타', val: '4:5', css: '4/5', desc: '인스타그램 세로 표준 비율' },
+                { text: '21:9 시네마', val: '21:9', css: '21/9', desc: '영화 스크린과 같은 극단적인 와이드' }
+            ],
+            labels: { cat1: '카메라 앵글 및 구도', cat2: '조명 및 톤', cat3: '렌즈 및 퀄리티' }
+        },
+        video: {
+            styles: [
+                { id: 'vid_cinematic', name: '시네마틱 무비', desc: '영화 예고편 같은 실사 영상', mapping: 'cinematic movie trailer style, highly detailed video' },
+                { id: 'vid_drone', name: '드론/FPV 비행', desc: '역동적인 공간 비행 영상', mapping: 'aerial drone FPV footage, sweeping motion' },
+                { id: 'vid_timelapse', name: '타임랩스', desc: '시간이 빠르게 흐르는 영상', mapping: 'hyperlapse video, fast-forwarding time' },
+                { id: 'vid_animation', name: '모션 애니메이션', desc: '부드러운 2D/3D 애니메이션', mapping: 'smooth animation video, animated sequence' },
+                { id: 'vid_product', name: '제품 커머셜', desc: '하이엔드 제품 강조 광고 영상', mapping: 'high-end product commercial video, studio macro' },
+                { id: 'vid_vlog', name: '브이로그/일상', desc: '핸드헬드 및 일상적인 기록 영상', mapping: 'casual daily vlog style video, natural handheld' },
+                { id: 'vid_music_video', name: '뮤직비디오', desc: '역동적이고 감각적인 아트 컷', mapping: 'dynamic music video edit, highly stylized' },
+                { id: 'vid_documentary', name: '다큐멘터리', desc: '자연이나 현장의 웅장한 기록', mapping: 'National Geographic style documentary footage' },
+                { id: 'vid_glitch', name: '글리치/사이버펑크', desc: '화면 왜곡 및 사이버 모션', mapping: 'cyberpunk glitch art video, distorted transition' },
+                { id: 'vid_abstract', name: '추상/루핑', desc: '기하학적 질감 및 ASMR 루프', mapping: 'satisfying abstract motion design, seamless loop' }
+            ],
+            modifiers: {
+                'vid_cinematic': [
+                    { text: '블록버스터 연출(blockbuster film aesthetics)', desc: '압도적인 스케일의 영화적 연출' }, 
+                    { text: '핸드헬드 흔들림(shaky handheld camera)', desc: '현장감이 느껴지는 거친 카메라 무빙' }, 
+                    { text: '렌즈 플레어(anamorphic lens flares)', desc: '빛이 길게 번지는 시네마틱 효과' }, 
+                    { text: '초당 24프레임 룩(24fps film look)', desc: '영화 특유의 프레임 레이트 감성' },
+                    { text: '깊은 피사계 심도(deep depth of field)', desc: '배경까지 선명하게 보이는 웅장한 샷' },
+                    { text: '배경 흐림(shallow focus)', desc: '주인공에게 시선이 집중되는 얕은 심도' },
+                    { text: '컬러 그레이딩(cinematic color grading)', desc: '후보정된 듯한 전문가급 색감' },
+                    { text: '극적 긴장감(dramatic tension)', desc: '인물이나 상황의 스릴러적 분위기' },
+                    { text: '아이맥스 스케일(IMAX aspect ratio format)', desc: '시야를 꽉 채우는 화면감' },
+                    { text: '필름 노이즈(vintage film grain)', desc: '아날로그 필름의 지글거리는 질감' }
+                ],
+                'vid_drone': [
+                    { text: '빠른 속도감(fast sweeping motion)', desc: '공간을 빠르게 훑고 지나가는 무빙' }, 
+                    { text: '공간 관통(flying through tight spaces)', desc: '좁은 틈이나 건물 사이를 아슬하게 통과' }, 
+                    { text: '고도 상승(rising altitude reveal)', desc: '위로 솟아오르며 숨겨진 풍경을 보여줌' }, 
+                    { text: '조감도 비행(bird\'s-eye view hovering)', desc: '상공에 머물며 지상을 내려다봄' },
+                    { text: '다이내믹 롤(dynamic drone roll)', desc: '기체가 기울어지며 회전하는 역동성' },
+                    { text: '낮은 고도 비행(low altitude skimming)', desc: '지면이나 수면에 닿을 듯 긁고 지나감' },
+                    { text: '피사체 궤도 추적(orbiting the subject)', desc: '중심 타겟을 빙글빙글 돌며 촬영' },
+                    { text: '수직 낙하 다이브(vertical dive down)', desc: '빌딩이나 절벽에서 아래로 급강하' },
+                    { text: '모션 블러(heavy motion blur)', desc: '속도감을 극대화하는 배경 잔상' },
+                    { text: '1인칭 시점(first-person POV)', desc: '내가 직접 날아가는 듯한 현장감' }
+                ],
+                'vid_timelapse': [
+                    { text: '구름이 빠르게 흐름(fast moving clouds)', desc: '하늘의 구름이 빠르게 이동하는 효과' }, 
+                    { text: '자동차 빛 궤적(light trails of traffic)', desc: '밤거리 자동차 불빛이 붉고 하얀 선으로 남음' }, 
+                    { text: '낮에서 밤으로(transitioning from day to night)', desc: '시간이 흘러 날이 저무는 과정' }, 
+                    { text: '식물 성장 속성(plants growing fast)', desc: '씨앗이 발아하여 피어나는 과정 압축' },
+                    { text: '별의 궤적(star trails rotation)', desc: '밤하늘의 별들이 회전하는 장노출 타임랩스' },
+                    { text: '건축물 올라감(building construction fast-forward)', desc: '건물이나 무대가 빠르게 세워지는 효과' },
+                    { text: '사람들 바쁘게 움직임(busy crowd moving fast)', desc: '군중이 개미떼처럼 빠르게 지나감' },
+                    { text: '계절의 변화(seasons changing rapidly)', desc: '눈이 녹고 꽃이 피는 시간의 압축' },
+                    { text: '태양의 이동(sun moving across the sky)', desc: '그림자의 길이가 빠르게 변하는 효과' },
+                    { text: '부드러운 하이퍼랩스(smooth hyperlapse)', desc: '카메라가 이동하면서 찍는 부드러운 타임랩스' }
+                ],
+                'vid_animation': [
+                    { text: '셀 셰이딩 애니(cel shaded animation loop)', desc: '전통적인 2D 스타일의 만화적 질감' }, 
+                    { text: '끊임없는 루핑(seamless looping video)', desc: '시작과 끝이 연결되어 영원히 반복되는 영상' }, 
+                    { text: '역동적 이펙트(dynamic particle effects)', desc: '불꽃, 마법, 먼지 등의 화려한 파티클 효과' }, 
+                    { text: '부드러운 프레임(smooth 60fps motion)', desc: '움직임이 극도로 부드러운 60프레임' },
+                    { text: '클레이 애니메이션(stop-motion claymation)', desc: '찰흙 인형이 뚝뚝 끊기며 움직이는 느낌' },
+                    { text: '픽사 스타일 3D(Pixar style 3D animation)', desc: '둥글고 부드러운 서양식 3D 모델링' },
+                    { text: '사이버펑크 네온 모션(cyberpunk glowing neon animation)', desc: '빛나고 번쩍이는 미래지향적 애니' },
+                    { text: '수채화 붓자국 모션(watercolor brush stroke animation)', desc: '물감이 번지며 그림이 살아 움직이는 효과' },
+                    { text: '글리치 아트 모션(digital glitch art transition)', desc: '화면이 깨지고 지지직거리는 트랜지션' },
+                    { text: '종이 질감 컷아웃(paper cutout stop-motion)', desc: '종이를 겹쳐 오려 만든 동화책 무빙' }
+                ],
+                'vid_product': [
+                    { text: '매크로 접사(macro close-up shot)', desc: '제품의 재질이 보일 정도의 초근접 촬영' },
+                    { text: '부드러운 턴테이블(smooth turntable rotation)', desc: '제품이 중심에서 부드럽게 360도 회전' },
+                    { text: '빛 반사 흐름(highlight glare shifting)', desc: '표면에 맺힌 빛이 매끄럽게 흘러감' },
+                    { text: '슬로우 팬(slow panning showcase)', desc: '제품의 라인을 따라 카메라가 천천히 이동' },
+                    { text: '공중 부양(floating in mid-air)', desc: '부품이나 제품이 무중력 상태로 떠있음' },
+                    { text: '초고속 스플래시(high-speed fluid splash)', desc: '제품 뒤로 물이나 액체가 튀는 슬로우 컷' },
+                    { text: '클린 스튜디오 세팅(clean studio setup)', desc: '군더더기 없는 배경의 조명 연출' },
+                    { text: '분해 모션(exploded view expanding)', desc: '조립된 부품들이 허공으로 부드럽게 퍼짐' },
+                    { text: '재질감 변화(texture morphing)', desc: '표면 재질이 스르륵 변하는 트랜지션' },
+                    { text: '포커스 이동(rack focus reveal)', desc: '배경에서 제품으로 초점이 스르륵 맞음' }
+                ],
+                'vid_vlog': [
+                    { text: '아이폰 촬영 룩(shot on iPhone 14)', desc: '스마트폰 카메라 특유의 화각과 색감' },
+                    { text: '짐벌 무빙(smooth gimbal movement)', desc: '손떨림이 방지된 부드러운 이동 샷' },
+                    { text: '자연스러운 일상(casual everyday life)', desc: '연출되지 않은 듯한 자연스러운 상황' },
+                    { text: '셀피 구도(selfie POV tracking)', desc: '직접 카메라를 들고 얼굴을 비추는 구도' },
+                    { text: '자연스러운 색감(natural casual color grading)', desc: '햇살이 잘 드는 카페나 일상의 톤' },
+                    { text: '빠른 스냅 줌(quick snap zoom)', desc: '무언가 발견하고 확 줌을 당기는 연출' },
+                    { text: '걸어가는 1인칭(walking POV)', desc: '길을 걷는 사람의 시야를 그대로 보여줌' },
+                    { text: '먹방 클로즈업(food tasting close-up)', desc: '음식을 집어올리거나 먹는 구도' },
+                    { text: '언박싱 모션(unboxing overhead shot)', desc: '위에서 내려다보며 물건을 여는 샷' },
+                    { text: '친근한 분위기(warm friendly atmosphere)', desc: '편안하고 일상적인 공간의 공기감' }
+                ],
+                'vid_music_video': [
+                    { text: '역동적인 컷편집(dynamic fast cuts)', desc: '음악 비트에 맞춘 듯 화면이 빠르게 전환' },
+                    { text: '플래시 컷(flash frame cuts)', desc: '하얗거나 검은 화면이 순간적으로 번쩍임' },
+                    { text: '사이키델릭(psychedelic visual trip)', desc: '환각적이고 왜곡된 기괴한 비주얼' },
+                    { text: '클럽 조명(strobing club lights)', desc: '어둠 속에서 강렬하게 교차하는 색조명' },
+                    { text: '립싱크 앵글(lip-sync close up)', desc: '노래를 부르는 입술이나 표정 집중' },
+                    { text: '퍼포먼스 샷(wide performance shot)', desc: '춤이나 연주 등 몸짓 전체를 담는 풀샷' },
+                    { text: '화면 회전(dutch angle spinning)', desc: '카메라 앵글이 빙글빙글 회전함' },
+                    { text: '이중 노출(double exposure effect)', desc: '두 개의 영상이 겹쳐져 몽환적인 연출' },
+                    { text: '광학 왜곡(fisheye lens distortion)', desc: '어안렌즈를 쓴 듯 화면 가장자리가 휨' },
+                    { text: '실루엣 백라이트(silhouette backlit dancing)', desc: '역광 속에서 실루엣만 보이는 댄스' }
+                ],
+                'vid_documentary': [
+                    { text: 'BBC 어스 룩(BBC earth style nature)', desc: '최고급 장비로 촬영한 야생/자연 룩' },
+                    { text: '망원 렌즈 줌(telephoto slow zoom)', desc: '멀리서 피사체를 당겨 찍으며 천천히 줌' },
+                    { text: '야생동물 포착(wildlife capturing moment)', desc: '동물의 은밀한 움직임이나 사냥 순간' },
+                    { text: '웅장한 자연(majestic nature reveal)', desc: '대자연의 거대함이 한눈에 드러남' },
+                    { text: '마이크로 생태계(microscopic extreme close-up)', desc: '곤충이나 미생물 수준의 극접사 무빙' },
+                    { text: '느린 시간의 흐름(slow passage of time)', desc: '풍경의 정적인 분위기가 감도는 샷' },
+                    { text: '항공 추적(aerial tracking wildlife)', desc: '뛰어가는 무리를 헬기나 드론으로 추적' },
+                    { text: '환경의 거친 질감(harsh environment textures)', desc: '빙하, 사막 등 극한의 질감이 묘사됨' },
+                    { text: '자연광의 온기(warm natural sunlight rays)', desc: '숲이나 대지에 스며드는 햇빛' },
+                    { text: '관찰자 시점(observational passive camera)', desc: '개입하지 않고 가만히 지켜보는 구도' }
+                ],
+                'vid_glitch': [
+                    { text: 'VHS 노이즈(VHS tracking noise)', desc: '비디오 테이프가 늘어지며 줄이가는 현상' },
+                    { text: '데이터 모싱(datamoshing transition)', desc: '픽셀이 뭉개지며 다음 장면으로 녹아듦' },
+                    { text: '화면 깨짐(screen glitching distortion)', desc: '모니터에 오류가 난 듯 지지직거림' },
+                    { text: '사이버델릭(cyberdelic neon visuals)', desc: '네온 컬러가 번쩍이는 사이버 트립' },
+                    { text: '레트로 캠코더(retro 90s camcorder)', desc: '90년대 구형 캠코더 특유의 날짜와 화질' },
+                    { text: '색수차 이탈(chromatic aberration offset)', desc: '화면 가장자리에 빨강/파랑 색이 분리됨' },
+                    { text: '디지털 픽셀화(digital pixelation sorting)', desc: '화면의 픽셀이 비처럼 흘러내림' },
+                    { text: '아날로그 왜곡(analog signal distortion)', desc: '주파수가 맞지 않아 화면이 휘어짐' },
+                    { text: '매트릭스 코드(green matrix digital rain)', desc: '녹색 디지털 코드가 떨어지는 효과' },
+                    { text: '홀로그램 깜빡임(flickering hologram projection)', desc: '불안정하게 투사되는 홀로그램 질감' }
+                ],
+                'vid_abstract': [
+                    { text: '새티스파잉 루프(oddly satisfying loop)', desc: '보고 있으면 마음이 편안해지는 무한 반복' },
+                    { text: '액체 괴물 모션(fluid slime simulation)', desc: '슬라임이나 점성 액체가 부드럽게 움직임' },
+                    { text: '기하학적 변형(geometric morphing)', desc: '도형이 다른 도형으로 스르륵 변형됨' },
+                    { text: '매끄러운 질감(smooth shiny 3D texture)', desc: '만져보고 싶은 부드럽고 빛나는 질감' },
+                    { text: 'ASMR 모션(ASMR visual triggers)', desc: '모래가 잘리거나 거품이 터지는 시각적 ASMR' },
+                    { text: '키네틱 아트(kinetic art moving parts)', desc: '복잡한 기계장치가 맞물려 돌아가는 모션' },
+                    { text: '유리 굴절(glass refraction dispersion)', desc: '빛이 유리를 통과하며 영롱하게 쪼개짐' },
+                    { text: '탄성력 바운스(elastic bouncy physics)', desc: '젤리나 고무처럼 탱탱하게 튕기는 물리효과' },
+                    { text: '소프트 바디 붕괴(soft body destruction)', desc: '말랑한 물체가 터지거나 짓눌리는 효과' },
+                    { text: '유기적 성장(organic cellular growth)', desc: '세포나 버섯처럼 스멀스멀 증식하는 모션' }
+                ]
+            },
+            globals: {
+                cat1: [
+                    { text: '우측 팬(pan right)', desc: '카메라가 고정된 채 우측으로 고개를 돌림' }, 
+                    { text: '좌측 팬(pan left)', desc: '카메라가 고정된 채 좌측으로 고개를 돌림' }, 
+                    { text: '위로 틸트(tilt up)', desc: '아래에서 위를 쳐다보듯 고개를 듦' }, 
+                    { text: '아래로 틸트(tilt down)', desc: '위에서 아래로 내려다봄' }, 
+                    { text: '줌 인(zoom in slowly)', desc: '피사체를 향해 화면이 서서히 들어감' }, 
+                    { text: '줌 아웃(zoom out slowly)', desc: '피사체에서 화면이 서서히 멀어짐' }, 
+                    { text: '피사체 추적(tracking shot)', desc: '움직이는 피사체를 동일한 속도로 따라감' }, 
+                    { text: '돌리 인(dolly in)', desc: '카메라 자체가 피사체로 스르륵 다가감' },
+                    { text: '고정 카메라(static locked-off camera)', desc: '삼각대에 고정한 듯 움직임 없이 촬영' }
+                ],
+                cat2: [
+                    { text: '초고속 슬로우모션(epic slow motion, 120fps)', desc: '시간이 멈춘 듯 느리고 극적인 모션' }, 
+                    { text: '부드러운 움직임(subtle gentle movement)', desc: '옷깃이나 머리카락만 미세하게 흔들림' }, 
+                    { text: '빠른 속도전환(cinematic speed ramping)', desc: '빠르다가 갑자기 슬로우 모션으로 전환' }, 
+                    { text: '거센 바람 효과(heavy wind physics)', desc: '강한 바람에 피사체가 거칠게 흔들림' }, 
+                    { text: '물결 찰랑임(realistic water rippling)', desc: '수면이나 액체가 물리법칙에 맞게 요동침' },
+                    { text: '폭발적인 파편(explosive debris flying)', desc: '무언가 터지며 파편이 카메라로 날아옴' },
+                    { text: '부유하는 먼지(floating dust particles)', desc: '공기 중에 먼지 입자가 둥둥 떠다님' }
+                ],
+                cat3: [
+                    { text: '극적인 시네마 조명(dramatic cinematic lighting)', desc: '대비가 강하고 웅장한 영화 조명' }, 
+                    { text: '자연광 변화(changing natural light)', desc: '구름이 지나가며 햇빛이 변하는 효과' }, 
+                    { text: '안개 속 빛내림(volumetric god rays through fog)', desc: '안개 사이로 빛줄기가 선명하게 뻗어나옴' }, 
+                    { text: '8K 실사 렌더링(8k photorealistic render)', desc: '최고 화질의 극사실주의 비디오 품질' },
+                    { text: '초현실주의(surrealism dreamcore)', desc: '현실에 존재하지 않는 몽환적인 화질' },
+                    { text: '깜빡이는 네온사인(flickering neon lights)', desc: '불안정하게 번쩍이는 조명 효과' }
+                ]
+            },
+            // 비디오 모드 비율 (이미지 모드와 동일한 10종 반영)
+            ratio: [
+                { text: '1:1 정방형', val: '1:1', css: '1/1', desc: '인스타그램 피드용 기본 정사각형 비율' },
+                { text: '16:9 와이드', val: '16:9', css: '16/9', desc: 'PC 모니터 및 유튜브 썸네일' },
+                { text: '9:16 숏폼', val: '9:16', css: '9/16', desc: '릴스, 쇼츠 등 모바일 세로형' },
+                { text: '4:3 클래식', val: '4:3', css: '4/3', desc: '전통적인 가로 사진 비율' },
+                { text: '3:4 인물', val: '3:4', css: '3/4', desc: '클래식 세로 사진 (4:3의 반전)' },
+                { text: '3:2 필름', val: '3:2', css: '3/2', desc: '35mm 필름 카메라 스탠다드 가로형' },
+                { text: '2:3 세로필름', val: '2:3', css: '2/3', desc: '35mm 필름 카메라 세로형' },
+                { text: '5:4 인스타', val: '5:4', css: '5/4', desc: '인스타그램 세로 한계 비율' },
+                { text: '4:5 인스타', val: '4:5', css: '4/5', desc: '인스타그램 세로 표준 비율' },
+                { text: '21:9 시네마', val: '21:9', css: '21/9', desc: '영화 스크린과 같은 극단적인 와이드' }
+            ],
+            labels: { cat1: '카메라 무빙 (Camera Movement)', cat2: '모션 속도 및 물리효과 (Motion & Physics)', cat3: '조명 및 영상 품질 (Video Quality)' }
+        }
+    };
+
+    let currentMode = 'image'; 
+    let selectedStyleId = null;
+    let selectedModifiers = new Map(); 
+    let selectedGlobals = new Map(); 
+    let currentRatio = null; 
+    let promptHistoryList = JSON.parse(localStorage.getItem('myPromptHistory')) || [];
+
+    const baseInput = document.getElementById('basePrompt');
+    const negativeInput = document.getElementById('negativePrompt');
+    const srefInput = document.getElementById('srefPrompt');
+    const rawToggle = document.getElementById('rawModeToggle');
+    const stylizeSlider = document.getElementById('stylizeSlider');
+    const finalPromptDisplay = document.getElementById('finalPrompt');
+
+    function init() {
+        switchMode('image');
+        
+        [baseInput, negativeInput, srefInput].forEach(el => el.addEventListener('input', updateFinalPrompt));
+        baseInput.addEventListener('keypress', e => { if(e.key === 'Enter') { e.preventDefault(); translateBaseText(); }});
+        renderHistory();
+    }
+
+    function switchMode(mode) {
+        currentMode = mode;
+        
+        document.getElementById('toggleImage').className = `mode-btn img-mode ${mode === 'image' ? 'active' : ''}`;
+        document.getElementById('toggleVideo').className = `mode-btn vid-mode ${mode === 'video' ? 'active' : ''}`;
+        document.getElementById('resultBox').className = `result-box ${mode === 'video' ? 'vid-mode' : ''}`;
+        document.getElementById('copyBtn').className = `action-btn ${mode === 'video' ? 'vid-mode' : ''}`;
+        document.getElementById('translateBtn').className = `translate-btn ${mode === 'video' ? 'vid-mode' : ''}`;
+        baseInput.className = `text-input ${mode === 'image' ? 'img-focus' : 'vid-focus'}`;
+
+        document.getElementById('baseDesc').innerHTML = mode === 'image' 
+            ? '한글 입력 후 [영문 번역] 버튼 또는 Enter. <strong style="color: #3b82f6;">(💡 특정 글자를 넣으려면 "PROTOTYPE"처럼 큰따옴표 사용)</strong>'
+            : '한글 입력 후 [영문 번역] 버튼 또는 Enter. <strong style="color: #10b981;">(💡 비디오는 피사체의 행동(Action)을 구체적으로 묘사하세요)</strong>';
+        
+        document.getElementById('mjParamsContainer').classList.toggle('hidden-by-mode', mode === 'video');
+        document.getElementById('negDesc').textContent = mode === 'image' 
+            ? '결과물에서 빼고 싶은 요소를 영어로 입력... (예: text, watermark, ugly)' 
+            : '💡비디오 AI 모델(Sora, Runway 등)에 따라 --no 파라미터가 작동하지 않을 수 있습니다.';
+
+        selectedStyleId = null;
+        selectedModifiers.clear();
+        selectedGlobals.clear();
+        currentRatio = null;
+        
+        renderPipelines();
+        renderGlobalsUI();
+        renderRatios();
+        
+        document.getElementById('conditionalSection').style.display = 'none';
+        updateFinalPrompt();
+    }
+
+    function renderPipelines() {
+        const group = document.getElementById('styleGroup');
+        group.innerHTML = '';
+        db[currentMode].styles.forEach(style => {
+            const btn = document.createElement('button');
+            const styleClass = currentMode === 'image' ? 'img-mode' : 'vid-mode';
+            btn.className = `tag-btn style-btn`;
+            btn.textContent = style.name;
+            if(style.desc) btn.title = style.desc;
+            btn.onclick = () => selectStyle(style.id);
+            group.appendChild(btn);
+        });
+    }
+
+    function renderGlobalsUI() {
+        const data = db[currentMode];
+        document.getElementById('cat1Title').textContent = data.labels.cat1;
+        document.getElementById('cat2Title').textContent = data.labels.cat2;
+        document.getElementById('cat3Title').textContent = data.labels.cat3;
+
+        ['cat1', 'cat2', 'cat3'].forEach((cat, index) => {
+            const groupIds = ['cameraGroup', 'lightingGroup', 'qualityGroup'];
+            const container = document.getElementById(groupIds[index]);
+            container.innerHTML = ''; 
+            
+            data.globals[cat].forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'tag-btn global-btn';
+                btn.textContent = item.text;
+                if(item.desc) btn.title = item.desc;
+                btn.onclick = () => toggleTag(item.text, btn, selectedGlobals);
+                container.appendChild(btn);
+            });
+        });
+    }
+
+    function renderRatios() {
+        const container = document.getElementById('ratioContainer');
+        container.innerHTML = '';
+        db[currentMode].ratio.forEach(item => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'ratio-wrapper';
+            if(item.desc) wrapper.title = item.desc;
+            wrapper.onclick = () => setRatio(item.val, wrapper);
+
+            const box = document.createElement('div');
+            box.className = 'ratio-box';
+            // 높이만 지정해두면 aspect-ratio에 의해 너비가 자동 계산됨
+            box.style.height = '36px';
+            box.style.aspectRatio = item.css;
+
+            const label = document.createElement('div');
+            label.className = 'ratio-label';
+            label.textContent = item.text;
+
+            wrapper.appendChild(box); wrapper.appendChild(label);
+            container.appendChild(wrapper);
+        });
+    }
+
+    function selectStyle(styleId) {
+        selectedStyleId = styleId;
+        selectedModifiers.clear(); 
+        
+        const styleClass = currentMode === 'image' ? 'img-mode' : 'vid-mode';
+        document.querySelectorAll('.style-btn').forEach((btn, idx) => {
+            const isActive = db[currentMode].styles[idx].id === styleId;
+            btn.className = `tag-btn style-btn ${isActive ? 'active ' + styleClass : ''}`;
+        });
+        
+        const group = document.getElementById('modifierGroup');
+        group.innerHTML = ''; 
+        const modifiers = db[currentMode].modifiers[styleId];
+        
+        if (modifiers && modifiers.length > 0) {
+            document.getElementById('conditionalSection').style.display = 'block';
+            modifiers.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'tag-btn modifier-btn';
+                btn.textContent = item.text;
+                if(item.desc) btn.title = item.desc;
+                btn.onclick = () => toggleTag(item.text, btn, selectedModifiers);
+                group.appendChild(btn);
+            });
+        } else {
+            document.getElementById('conditionalSection').style.display = 'none';
+        }
+        updateFinalPrompt();
+    }
+
+    function toggleTag(mod, btnElement, storageMap) {
+        if (storageMap.has(mod)) {
+            storageMap.delete(mod);
+            btnElement.classList.remove('active');
+        } else {
+            const englishPrompt = mod.match(/\(([^)]+)\)/);
+            storageMap.set(mod, englishPrompt ? englishPrompt[1] : mod);
+            btnElement.classList.add('active');
+        }
+        updateFinalPrompt();
+    }
+
+    function setRatio(ratioValue, element) {
+        if (currentRatio === ratioValue) {
+            currentRatio = null; 
+            element.classList.remove('active');
+        } else {
+            currentRatio = ratioValue;
+            document.querySelectorAll('.ratio-wrapper').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+        }
+        updateFinalPrompt();
+    }
+
+    function updateSliderUI() {
+        document.getElementById('stylizeVal').textContent = stylizeSlider.value + '%';
+        updateFinalPrompt();
+    }
+
+    async function translateBaseText() {
+        const text = baseInput.value.trim();
+        if (!text || !/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(text)) return;
+        
+        const btn = document.getElementById('translateBtn');
+        btn.disabled = true; btn.textContent = "번역 중...";
+
+        try {
+            const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q=${encodeURIComponent(text)}`);
+            const data = await res.json();
+            baseInput.value = data[0][0][0]; 
+            updateFinalPrompt();
+        } catch (e) {
+            alert("번역 실패. 직접 영문으로 기입해주세요.");
+        } finally {
+            btn.disabled = false; btn.textContent = "영문 번역";
+        }
+    }
+
+    function updateFinalPrompt() {
+        let components = [];
+        let baseValue = baseInput.value.trim();
+        
+        if (baseValue) components.push(baseValue);
+        
+        if (selectedStyleId) {
+            const styleObj = db[currentMode].styles.find(s => s.id === selectedStyleId);
+            if(styleObj) components.push(styleObj.mapping);
+        }
+        
+        if (selectedModifiers.size > 0) components.push(...Array.from(selectedModifiers.values()));
+        if (selectedGlobals.size > 0) components.push(...Array.from(selectedGlobals.values()));
+
+        let finalStr = components.join(', ');
+        
+        const negVal = negativeInput.value.trim();
+        if (negVal) finalStr += (finalStr ? ' ' : '') + '--no ' + negVal;
+
+        if (currentMode === 'image') {
+            const srefVal = srefInput.value.trim();
+            if (srefVal) finalStr += (finalStr ? ' ' : '') + '--sref ' + srefVal;
+
+            if (rawToggle.checked) finalStr += (finalStr ? ' ' : '') + '--style raw';
+
+            const sValue = stylizeSlider.value * 10; 
+            finalStr += (finalStr ? ' ' : '') + '--s ' + sValue;
+        }
+
+        if (currentRatio) finalStr += (finalStr ? ' ' : '') + '--ar ' + currentRatio;
+
+        finalPromptDisplay.textContent = finalStr || "프롬프트 대기 중...";
+    }
+
+    function copyPrompt(elementId) {
+        const text = document.getElementById(elementId).textContent;
+        if(text && text !== "프롬프트 대기 중...") navigator.clipboard.writeText(text).then(() => alert("복사 완료!"));
+    }
+    function copyFromHistory(text) { navigator.clipboard.writeText(text).then(() => alert("보관함 프롬프트 복사 완료!")); }
+
+    function saveToHistory() {
+        const text = finalPromptDisplay.textContent;
+        if (!text || text === "프롬프트 대기 중...") return;
+        if (promptHistoryList.length > 0 && promptHistoryList[0] === text) return;
+        
+        promptHistoryList.unshift(`[${currentMode.toUpperCase()}] ` + text); 
+        localStorage.setItem('myPromptHistory', JSON.stringify(promptHistoryList));
+        renderHistory();
+    }
+    function deleteHistory(index) {
+        promptHistoryList.splice(index, 1);
+        localStorage.setItem('myPromptHistory', JSON.stringify(promptHistoryList));
+        renderHistory();
+    }
+    function clearAllHistory() {
+        if(confirm("보관함의 모든 프롬프트를 삭제하시겠습니까?")) {
+            promptHistoryList = [];
+            localStorage.removeItem('myPromptHistory');
+            renderHistory();
+        }
+    }
+
+    function renderHistory() {
+        const container = document.getElementById('historyContainer');
+        if (promptHistoryList.length === 0) {
+            container.innerHTML = '<div class="empty-history">저장된 프롬프트가 없습니다.</div>';
+            return;
+        }
+        container.innerHTML = ''; 
+        promptHistoryList.forEach((text, index) => {
+            const itemDiv = document.createElement('div'); itemDiv.className = 'history-item';
+            
+            let displayText = text;
+            if(text.startsWith('[IMAGE]')) displayText = `<span style="color:var(--accent-color);font-weight:bold;">[IMG]</span> ${text.replace('[IMAGE] ', '')}`;
+            else if(text.startsWith('[VIDEO]')) displayText = `<span style="color:var(--video-color);font-weight:bold;">[VID]</span> ${text.replace('[VIDEO] ', '')}`;
+
+            const textDiv = document.createElement('div'); textDiv.className = 'history-text'; textDiv.innerHTML = displayText;
+            const controlsDiv = document.createElement('div'); controlsDiv.className = 'history-controls';
+            
+            const copyBtn = document.createElement('button'); copyBtn.className = 'history-btn'; copyBtn.textContent = '복사'; 
+            copyBtn.onclick = () => copyFromHistory(text.replace(/\[(IMAGE|VIDEO)\]\s/, '')); 
+            
+            const deleteBtn = document.createElement('button'); deleteBtn.className = 'history-btn delete-btn'; deleteBtn.textContent = '삭제'; deleteBtn.onclick = () => deleteHistory(index);
+            
+            controlsDiv.appendChild(copyBtn); controlsDiv.appendChild(deleteBtn);
+            itemDiv.appendChild(textDiv); itemDiv.appendChild(controlsDiv);
+            container.appendChild(itemDiv);
+        });
+    }
+
+    init();
+</script>
+</body>
+</html>
